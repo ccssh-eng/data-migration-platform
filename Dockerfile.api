@@ -13,8 +13,5 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copier le reste du projet
 COPY . .
 
-# S'assurer que Python reconnaît scripts comme package
-RUN touch scripts/__init__.py
-
 # Commande par défaut
 CMD ["uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
