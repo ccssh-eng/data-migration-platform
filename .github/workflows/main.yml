@@ -5,12 +5,14 @@ on:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]  # tester aussi sur les PRs
+  workflow_dispatch:
 
 env:
   ACR_NAME: acr0cue2d
   IMAGE_WORKER: data-worker
   IMAGE_DLQ: dlq-monitor
   RESOURCE_GROUP: rg-data-migration
+
 
 jobs:
   # --- JOB 1 : Tests unitaires --------------------------------
@@ -37,6 +39,7 @@ jobs:
   build-and-push:
     runs-on: ubuntu-latest
     needs: test  # seulement si les tests passent
+    if: ${{ vars.AZURE_ENABLED == 'true' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -66,6 +69,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     needs: build-and-push    # seulement si le build réussit
+    if: ${{ vars.AZURE_ENABLED == 'true' }}
     environment: production  # approbation manuelle optionnelle
     steps:
       - name: Azure Login
@@ -95,12 +99,11 @@ jobs:
             --query "[?properties.active].{nom: name, etat: properties.healthState}" \
             --output table
 
-
   # --- JOB 4 : Terraform (infra) -------------------------
   terraform:
     runs-on: ubuntu-latest
     needs: test
-    if: github.ref == 'refs/heads/main'
+    if: ${{ github.ref == 'refs/heads/main' && vars.AZURE_ENABLED == 'true' }}
     defaults:
       run:
         working-directory: terraform
